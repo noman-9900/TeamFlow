@@ -13,6 +13,7 @@ const invitationRoutes = require("./routes/invitation.routes");
 const invitationAcceptRoutes = require("./routes/invitation.accept.routes");
 const projectPermissionRoutes = require("./routes/projectPermission.routes");
 const taskRoutes = require("./routes/task.routes");
+const notificationRoutes = require("./routes/notification.routes");
 const errorHandler = require("./middleware/error.middleware");
 
 const app = express();
@@ -46,6 +47,7 @@ app.get("/health", (req, res) => {
 // API routes
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/users", userRoutes);
+app.use("/api/v1/notifications", notificationRoutes);
 app.use("/api/v1/invitations", invitationAcceptRoutes);
 
 app.use("/api/v1/workspaces", workspaceRoutes);
