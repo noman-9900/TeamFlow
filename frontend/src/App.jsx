@@ -14,6 +14,8 @@ import ProjectTasks from "./pages/ProjectTasks";
 import AcceptInvitation from "./pages/AcceptInvitation";
 import VerifyEmail from "./pages/VerifyEmail";
 import ProjectPermissions from "./pages/ProjectPermissions";
+import MyTasks from "./pages/MyTasks";
+import Notifications from "./pages/Notifications";
 
 function AppRoutes() {
   const { loading } = useAuth();
@@ -30,6 +32,8 @@ function AppRoutes() {
       <Route element={<ProtectedRoute />}>
         <Route path="/invitations/accept" element={<AcceptInvitation />} />
         <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/my-tasks" element={<MyTasks />} />
+        <Route path="/notifications" element={<Notifications />} />
         <Route path="/workspaces" element={<Workspaces />} />
         <Route path="/workspaces/:workspaceId" element={<WorkspaceDetail />} />
         <Route path="/workspaces/:workspaceId/members" element={<WorkspaceMembers />} />
