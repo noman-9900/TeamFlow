@@ -110,6 +110,10 @@ export default function Dashboard() {
             <div><p>Projects</p><strong>{workspacesLoading ? "—" : projectCount}</strong></div>
           </article>
           <article className="stat-card">
+            <span className="stat-icon stat-icon-orange">✓</span>
+            <div><p>Completed tasks</p><strong>{workspacesLoading ? "—" : `${completedTasks} / ${totalTasks}`}</strong></div>
+          </article>
+          <article className="stat-card">
             <span className="stat-icon stat-icon-green">♙</span>
             <div><p>Owned workspaces</p><strong>{workspacesLoading ? "—" : ownedWorkspaceCount}</strong></div>
           </article>
