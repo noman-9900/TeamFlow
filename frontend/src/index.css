@@ -125,7 +125,7 @@ th { color: #667085; font-size: 12px; text-transform: uppercase; letter-spacing:
 .dashboard-hero { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 30px; }
 .dashboard-hero h1 { margin: 5px 0 8px; font-size: clamp(29px, 4vw, 38px); letter-spacing: -1.2px; }
 .dashboard-hero .muted { margin: 0; }
-.dashboard-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin: 26px 0 42px; }
+.dashboard-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; margin: 26px 0 42px; }
 .stat-card { display: flex; align-items: center; gap: 16px; padding: 21px; background: #fff; border: 1px solid #e6eaf1; border-radius: 14px; box-shadow: 0 5px 18px #17203306; }
 .stat-icon { display: grid; place-items: center; flex: 0 0 auto; width: 46px; height: 46px; border-radius: 12px; color: #3157d5; background: #eef2ff; font-size: 22px; font-weight: 800; }
 .stat-icon-purple { color: #6941c6; background: #f4edff; }
