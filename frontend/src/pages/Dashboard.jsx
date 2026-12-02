@@ -8,6 +8,7 @@ export default function Dashboard() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [workspaces, setWorkspaces] = useState([]);
+  const [projectProgress, setProjectProgress] = useState([]);
   const [workspacesLoading, setWorkspacesLoading] = useState(true);
   const [workspaceError, setWorkspaceError] = useState("");
   const [profileName, setProfileName] = useState(user?.name || "");
@@ -24,7 +25,13 @@ export default function Dashboard() {
     const loadWorkspaces = async () => {
       try {
         const response = await api.get("/workspaces");
-        if (active) setWorkspaces(response.data.data.workspaces || []);
+        const availableWorkspaces = response.data.data.workspaces || [];
+        if (active) setWorkspaces(availableWorkspaces);
+        const progressGroups = await Promise.all(availableWorkspaces.map(async (workspace) => {
+          const progressResponse = await api.get(`/workspaces/${workspace.id}/projects/progress`);
+          return progressResponse.data.data.projects || [];
+        }));
+        if (active) setProjectProgress(progressGroups.flat());
       } catch (err) {
         if (active) setWorkspaceError(err.response?.data?.error?.message || "Could not load your workspaces.");
       } finally {
@@ -37,6 +44,8 @@ export default function Dashboard() {
 
   const projectCount = workspaces.reduce((total, workspace) => total + (workspace._count?.projects || 0), 0);
   const ownedWorkspaceCount = workspaces.filter((workspace) => workspace.memberships?.some((item) => item.role === "OWNER")).length;
+  const totalTasks = projectProgress.reduce((total, project) => total + project.totalTasks, 0);
+  const completedTasks = projectProgress.reduce((total, project) => total + project.completedTasks, 0);
 
   const updateProfile = async (event) => {
     event.preventDefault();
@@ -131,6 +140,23 @@ export default function Dashboard() {
                   </Link>
                 );
               })}
+            </div>
+          )}
+        </section>
+
+        <section className="dashboard-section">
+          <div className="section-heading"><div><p className="eyebrow">DELIVERY</p><h2>Project progress</h2></div></div>
+          {workspacesLoading ? <p className="muted">Calculating project progress...</p> : projectProgress.length === 0 ? (
+            <div className="panel"><p className="muted">Project progress will appear here when your workspaces contain projects.</p></div>
+          ) : (
+            <div className="project-progress-grid">
+              {projectProgress.slice(0, 6).map((project) => (
+                <article className="project-progress-card" key={project.id}>
+                  <div className="project-progress-heading"><strong>{project.name}</strong><span>{project.progressPercent}%</span></div>
+                  <div className="progress-track" role="progressbar" aria-label={`${project.name} completion`} aria-valuemin="0" aria-valuemax="100" aria-valuenow={project.progressPercent}><span style={{ width: `${project.progressPercent}%` }} /></div>
+                  <p>{project.completedTasks} of {project.totalTasks} tasks completed · {project.status === "COMPLETED" ? "Project completed" : "Active project"}</p>
+                </article>
+              ))}
             </div>
           )}
         </section>
