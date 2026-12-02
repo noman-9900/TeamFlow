@@ -307,3 +307,13 @@ body:has(.app-header) .dashboard-page { margin-top: 42px; }
   .notification-row { align-items: flex-start; flex-wrap: wrap; padding: 15px; }
   .notification-row button { margin-left: 20px; }
 }
+
+.stat-icon-orange { color: #b54708; background: #fff4e5; }
+.project-progress-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.project-progress-card { padding: 18px; border: 1px solid #e6eaf1; border-radius: 12px; background: #fff; }
+.project-progress-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: #344054; font-size: 14px; }
+.project-progress-heading span { color: #3157d5; font-weight: 800; font-variant-numeric: tabular-nums; }
+.progress-track { height: 8px; margin: 14px 0 10px; overflow: hidden; border-radius: 999px; background: #edf0f5; }
+.progress-track span { display: block; height: 100%; border-radius: inherit; background: #3157d5; transition: width .2s ease; }
+.project-progress-card p { margin: 0; color: #667085; font-size: 11px; }
+@media (max-width: 700px) { .project-progress-grid { grid-template-columns: 1fr; } }
