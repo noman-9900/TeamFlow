@@ -93,3 +93,13 @@ th { color: #667085; font-size: 12px; text-transform: uppercase; letter-spacing:
   .auth-card { padding: 26px 22px; }
   .navbar { padding: 12px 18px; }
 }
+
+.workspace-title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; margin-bottom: 24px; }
+.workspace-title-row h1 { margin: 4px 0 8px; letter-spacing: -.8px; }
+.role-badge { display: inline-flex; align-items: center; border-radius: 999px; padding: 7px 11px; font-size: 12px; font-weight: 750; white-space: nowrap; }
+.role-owner { color: #854d0e; background: #fff4d6; border: 1px solid #f6dfa0; }
+.role-member { color: #3446a5; background: #eef2ff; border: 1px solid #dbe3ff; }
+.role-project { color: #6941c6; background: #f4edff; border: 1px solid #e6d8ff; }
+.project-role-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.manager-chip { display: inline-flex; padding: 6px 9px; border-radius: 8px; background: #f1f5f9; color: #334155; font-size: 12px; font-weight: 650; }
+@media (max-width: 600px) { .workspace-title-row { flex-direction: column; } }
