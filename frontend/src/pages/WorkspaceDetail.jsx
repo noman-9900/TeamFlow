@@ -197,8 +197,14 @@ useEffect(() => {
 
         {workspace && (
           <>
-            <h1>{workspace.name}</h1>
-            <p>{workspace.description}</p>
+            <div className="workspace-title-row">
+              <div>
+                <p className="eyebrow">WORKSPACE</p>
+                <h1>{workspace.name}</h1>
+                <p className="muted">{workspace.description || "Collaborate with your team in one place."}</p>
+              </div>
+              <span className={`role-badge ${isOwner ? "role-owner" : "role-member"}`}>{isOwner ? "Workspace Owner" : "Workspace Member"}</span>
+            </div>
 
             <p><Link to={`/workspaces/${workspaceId}/members`}>Manage workspace members and invitations</Link></p>
 
@@ -233,7 +239,9 @@ useEffect(() => {
               {workspace.memberships?.filter((item) => item.role !== "OWNER").map((item) => (
                 <option key={item.userId} value={item.userId}>{item.user?.name} — {item.user?.email}</option>
               ))}
-            </select></>}
+            </select>
+            {workspace.memberships?.filter((item) => item.role !== "OWNER").length === 0 && <p className="muted">Invite a workspace member before assigning a Project Manager.</p>}
+            </>}
 
             <div className="grid">
               {projects.map((project) => (
@@ -245,7 +253,12 @@ useEffect(() => {
                   <p>Status: {project.status}</p>
 
                   {(isOwner || project.managers?.some((manager) => manager.userId === user?.id)) && !project.isArchived && <button onClick={() => updateProject(project)}>Edit name</button>}
-                  {project.managers?.length > 0 && <p>Managers: {project.managers.map((manager) => manager.user?.name || "Member").join(", ")}</p>}
+                  <div className="project-role-row">
+                    <span className="role-badge role-project">Project</span>
+                    {project.managers?.length > 0 ? project.managers.map((manager) => (
+                      <span className="manager-chip" key={manager.id}>Manager: {manager.user?.name || "Member"}</span>
+                    )) : <span className="muted">No Project Manager assigned</span>}
+                  </div>
                   {isOwner && !project.isArchived && <>
                     <button onClick={() => assignManager(project.id)} disabled={!managerUserId}>Assign Manager</button>
                     <button className="button-secondary" onClick={() => removeManager(project.id)} disabled={!managerUserId}>Remove Manager</button>
