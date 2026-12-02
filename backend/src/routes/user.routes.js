@@ -1,0 +1,11 @@
+const router = require("express").Router();
+const { protect } = require("../middleware/auth.middleware");
+const validate = require("../middleware/validate.middleware");
+const asyncHandler = require("../utils/asyncHandler");
+const controller = require("../controllers/user.controller");
+const schemas = require("../validations/user.validation");
+router.use(protect);
+router.get("/me", asyncHandler(controller.getMe));
+router.patch("/me", validate(schemas.updateProfileSchema), asyncHandler(controller.updateMe));
+router.delete("/me", validate(schemas.deleteAccountSchema), asyncHandler(controller.deleteMe));
+module.exports = router;

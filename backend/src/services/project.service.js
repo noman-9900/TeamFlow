@@ -1,0 +1,398 @@
+
+
+const prisma = require("../config/prisma");
+const ApiError = require("../utils/ApiError");
+
+// Check workspace membership
+const getMembership = async (workspaceId, userId) => {
+  return prisma.workspaceMembership.findUnique({
+    where: {
+      workspaceId_userId: {
+        workspaceId,
+        userId,
+      },
+    },
+  });
+};
+
+// Get project with managers and task count
+const getProject = async (workspaceId, projectId) => {
+  const project = await prisma.project.findFirst({
+    where: {
+      id: projectId,
+      workspaceId,
+    },
+    include: {
+      managers: {
+        include: {
+          user: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+            },
+          },
+        },
+      },
+      _count: {
+        select: {
+          tasks: true,
+        },
+      },
+    },
+  });
+
+  if (!project) {
+    throw new ApiError(404, "Project not found");
+  }
+
+  return project;
+};
+
+// CREATE PROJECT
+const createProject = async (workspaceId, userId, data) => {
+  const membership = await getMembership(workspaceId, userId);
+
+  if (!membership) {
+    throw new ApiError(403, "You do not have access to this workspace");
+  }
+
+  if (membership.role !== "OWNER") {
+    throw new ApiError(403, "Only workspace owners can create projects");
+  }
+
+  return prisma.project.create({
+    data: {
+      workspaceId,
+      name: data.name,
+      description: data.description ?? null,
+    },
+    include: {
+      managers: true,
+      _count: {
+        select: {
+          tasks: true,
+        },
+      },
+    },
+  });
+};
+
+// GET PROJECTS WITH PAGINATION, SEARCH AND FILTERS
+const getProjects = async (workspaceId, userId, query) => {
+  const membership = await getMembership(workspaceId, userId);
+
+  if (!membership) {
+    throw new ApiError(403, "You do not have access to this workspace");
+  }
+
+  const {
+    page,
+    limit,
+    search,
+    sortBy,
+    order,
+    status,
+    isArchived,
+  } = query;
+
+  const where = {
+    workspaceId,
+    isArchived,
+  };
+
+  if (search) {
+    where.name = {
+      contains: search,
+      mode: "insensitive",
+    };
+  }
+
+  if (status) {
+    where.status = status;
+  }
+
+  const skip = (page - 1) * limit;
+
+  const [projects, total] = await prisma.$transaction([
+    prisma.project.findMany({
+      where,
+      include: {
+        managers: {
+          include: {
+            user: {
+              select: {
+                id: true,
+                name: true,
+                email: true,
+              },
+            },
+          },
+        },
+        _count: {
+          select: {
+            tasks: true,
+          },
+        },
+      },
+      orderBy: [
+        {
+          [sortBy]: order,
+        },
+        {
+          id: "asc",
+        },
+      ],
+      skip,
+      take: limit,
+    }),
+
+    prisma.project.count({
+      where,
+    }),
+  ]);
+
+  return {
+    projects,
+    pagination: {
+      page,
+      limit,
+      total,
+      totalPages: Math.ceil(total / limit),
+      hasNextPage: page * limit < total,
+      hasPreviousPage: page > 1,
+    },
+  };
+};
+
+// GET SINGLE PROJECT
+const getProjectById = async (workspaceId, projectId, userId) => {
+  const membership = await getMembership(workspaceId, userId);
+
+  if (!membership) {
+    throw new ApiError(403, "You do not have access to this workspace");
+  }
+
+  return getProject(workspaceId, projectId);
+};
+
+// UPDATE PROJECT
+const updateProject = async (workspaceId, projectId, userId, data) => {
+  const membership = await getMembership(workspaceId, userId);
+
+  if (!membership) {
+    throw new ApiError(403, "You do not have access to this workspace");
+  }
+
+  const project = await getProject(workspaceId, projectId);
+
+  const isOwner = membership.role === "OWNER";
+
+  const isManager = project.managers.some(
+    (manager) => manager.userId === userId
+  );
+
+  if (!isOwner && !isManager) {
+    throw new ApiError(
+      403,
+      "Only workspace owners or assigned project managers can update projects"
+    );
+  }
+
+  // Archived projects are read-only.
+  // An owner can only unarchive an archived project.
+  if (project.isArchived) {
+    const onlyUnarchive =
+      isOwner &&
+      data.isArchived === false &&
+      Object.keys(data).length === 1;
+
+    if (!onlyUnarchive) {
+      throw new ApiError(403, "Archived projects are read-only");
+    }
+  }
+
+  // Workspace owners and assigned project managers can archive projects.
+  if (Object.prototype.hasOwnProperty.call(data, "isArchived") && !isOwner && !isManager) {
+    throw new ApiError(403, "Only workspace owners or project managers can archive projects");
+  }
+
+  return prisma.project.update({
+    where: {
+      id: projectId,
+    },
+    data,
+    include: {
+      managers: {
+        include: {
+          user: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+            },
+          },
+        },
+      },
+      _count: {
+        select: {
+          tasks: true,
+        },
+      },
+    },
+  });
+};
+
+// ASSIGN PROJECT MANAGER
+const assignManager = async (
+  workspaceId,
+  projectId,
+  userId,
+  managerUserId
+) => {
+  const membership = await getMembership(workspaceId, userId);
+
+  if (!membership) {
+    throw new ApiError(403, "You do not have access to this workspace");
+  }
+
+  if (membership.role !== "OWNER") {
+    throw new ApiError(403, "Only workspace owners can assign managers");
+  }
+
+  const project = await getProject(workspaceId, projectId);
+
+  if (project.isArchived) {
+    throw new ApiError(403, "Cannot assign managers to archived projects");
+  }
+
+  const managerMembership = await getMembership(
+    workspaceId,
+    managerUserId
+  );
+
+  if (!managerMembership) {
+    throw new ApiError(
+      400,
+      "Project manager must be a workspace member"
+    );
+  }
+
+  return prisma.projectManagerAssignment.upsert({
+    where: {
+      projectId_userId: {
+        projectId,
+        userId: managerUserId,
+      },
+    },
+    update: {},
+    create: {
+      projectId,
+      workspaceId,
+      userId: managerUserId,
+      assignedById: userId,
+    },
+    include: {
+      user: {
+        select: {
+          id: true,
+          name: true,
+          email: true,
+        },
+      },
+    },
+  });
+};
+
+
+// LIST PROJECT MANAGERS
+const listManagers = async (workspaceId, projectId, userId) => {
+  const membership = await getMembership(workspaceId, userId);
+  if (!membership) throw new ApiError(403, "You do not have access to this workspace");
+  await getProject(workspaceId, projectId);
+  return prisma.projectManagerAssignment.findMany({
+    where: { workspaceId, projectId },
+    include: { user: { select: { id: true, name: true, email: true } } },
+    orderBy: { createdAt: "asc" },
+  });
+};
+
+// REMOVE PROJECT MANAGER
+const removeManager = async (
+  workspaceId,
+  projectId,
+  userId,
+  managerUserId
+) => {
+  const membership = await getMembership(workspaceId, userId);
+
+  if (!membership) {
+    throw new ApiError(403, "You do not have access to this workspace");
+  }
+
+  if (membership.role !== "OWNER") {
+    throw new ApiError(403, "Only workspace owners can remove managers");
+  }
+
+  const project = await getProject(workspaceId, projectId);
+
+  if (project.isArchived) {
+    throw new ApiError(403, "Cannot modify archived projects");
+  }
+
+  const assignment = await prisma.projectManagerAssignment.findUnique({
+    where: {
+      projectId_userId: {
+        projectId,
+        userId: managerUserId,
+      },
+    },
+  });
+
+  if (!assignment) {
+    throw new ApiError(404, "Project manager assignment not found");
+  }
+
+  await prisma.projectManagerAssignment.delete({
+    where: {
+      projectId_userId: {
+        projectId,
+        userId: managerUserId,
+      },
+    },
+  });
+};
+
+const completeProject = async (workspaceId, projectId, userId) => updateProject(workspaceId, projectId, userId, { status: "COMPLETED" });
+const archiveProject = async (workspaceId, projectId, userId) => updateProject(workspaceId, projectId, userId, { isArchived: true });
+const deleteProject = async (workspaceId, projectId, userId) => {
+  const membership = await getMembership(workspaceId, userId);
+  if (!membership) throw new ApiError(403, "You do not have access to this workspace");
+  if (membership.role !== "OWNER") throw new ApiError(403, "Only workspace owners can delete projects");
+  const project = await getProject(workspaceId, projectId);
+  if (project.isArchived) throw new ApiError(400, "Project is already archived");
+  return prisma.project.update({ where: { id: projectId }, data: { isArchived: true } });
+};
+const restoreProject = async (workspaceId, projectId, userId) => {
+  const membership = await getMembership(workspaceId, userId);
+  if (!membership) throw new ApiError(403, "You do not have access to this workspace");
+  const project = await getProject(workspaceId, projectId);
+  const isManager = project.managers.some((manager) => manager.userId === userId);
+  if (membership.role !== "OWNER" && !isManager) throw new ApiError(403, "Only workspace owners or project managers can restore projects");
+  if (!project.isArchived) throw new ApiError(400, "Project is not archived");
+  return prisma.project.update({ where: { id: projectId }, data: { isArchived: false } });
+};
+
+module.exports = {
+  createProject,
+  getProjects,
+  getProjectById,
+  updateProject,
+  assignManager,
+  listManagers,
+  removeManager,
+  completeProject,
+  archiveProject,
+  deleteProject,
+  restoreProject,
+};
