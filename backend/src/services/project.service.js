@@ -383,7 +383,37 @@ const restoreProject = async (workspaceId, projectId, userId) => {
   return prisma.project.update({ where: { id: projectId }, data: { isArchived: false } });
 };
 
+
+// Efficient project progress summary for the workspace dashboard.
+const getProjectProgress = async (workspaceId, userId) => {
+  const membership = await getMembership(workspaceId, userId);
+  if (!membership) throw new ApiError(403, "You do not have access to this workspace");
+  const projects = await prisma.project.findMany({
+    where: { workspaceId, isArchived: false },
+    select: { id: true, name: true, status: true },
+    orderBy: { updatedAt: "desc" },
+  });
+  if (!projects.length) return [];
+  const grouped = await prisma.task.groupBy({
+    by: ["projectId", "status"],
+    where: { workspaceId, projectId: { in: projects.map((project) => project.id) }, archivedAt: null },
+    _count: { _all: true },
+  });
+  const counts = new Map();
+  for (const row of grouped) {
+    const current = counts.get(row.projectId) || { totalTasks: 0, completedTasks: 0 };
+    current.totalTasks += row._count._all;
+    if (row.status === "DONE") current.completedTasks += row._count._all;
+    counts.set(row.projectId, current);
+  }
+  return projects.map((project) => {
+    const current = counts.get(project.id) || { totalTasks: 0, completedTasks: 0 };
+    return { ...project, ...current, progressPercent: current.totalTasks ? Math.round((current.completedTasks / current.totalTasks) * 100) : 0 };
+  });
+};
+
 module.exports = {
+  getProjectProgress,
   createProject,
   getProjects,
   getProjectById,
