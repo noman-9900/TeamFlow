@@ -20,7 +20,11 @@ export default function Notifications() {
     }
   }, []);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    // Defer the initial request to the microtask queue so the effect does not
+    // synchronously trigger state updates during React's effect flush.
+    Promise.resolve().then(load);
+  }, [load]);
 
   const markRead = async (id) => {
     setBusy(true);
