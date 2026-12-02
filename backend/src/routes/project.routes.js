@@ -29,6 +29,9 @@ router.get(
   asyncHandler(projectController.getProjects)
 );
 
+// Project task progress summary for the dashboard
+router.get("/progress", asyncHandler(projectController.getProjectProgress));
+
 // List project managers
 router.get(
   "/:projectId/managers",
