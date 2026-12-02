@@ -1,10 +1,6 @@
 const prisma = require("../config/prisma");
 const ApiError = require("../utils/ApiError");
 
-const visibleWorkspaceFilter = {
-  workspace: { memberships: { some: {} } },
-};
-
 const listForUser = async (userId) => {
   return prisma.notification.findMany({
     where: {
