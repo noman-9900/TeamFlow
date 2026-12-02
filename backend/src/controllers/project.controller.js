@@ -6,6 +6,11 @@ const {
   projectQuerySchema,
 } = require("../validations/project.validation");
 
+const getProjectProgress = async (req, res) => {
+  const projects = await projectService.getProjectProgress(req.params.workspaceId, req.user.id);
+  res.status(200).json({ success: true, data: { projects } });
+};
+
 const createProject = async (req, res) => {
   const project = await projectService.createProject(
     req.params.workspaceId,
@@ -125,6 +130,7 @@ const removeManager = async (req, res) => {
 };
 
 module.exports = {
+  getProjectProgress,
   createProject,
   getProjects,
   getProjectById,
